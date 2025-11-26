@@ -1,0 +1,1036 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+  <meta charset="UTF-8" />
+  <title>아이언2 - 서버 1위 도전기</title>
+  <style>
+    html, body {
+      margin: 0;
+      padding: 0;
+      width: 100%;
+      height: 100%;
+      background: #050713;
+      color: #f4f4f4;
+      font-family: system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+      overflow: hidden;
+    }
+
+    body {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+    }
+
+    h1 {
+      margin: 6px 0 0;
+      font-size: 22px;
+      letter-spacing: 1px;
+    }
+
+    #subtitle {
+      margin-bottom: 6px;
+      font-size: 12px;
+      opacity: 0.85;
+    }
+
+    #mainLayout {
+      display: flex;
+      gap: 10px;
+      align-items: flex-start;
+      width: 100%;
+      height: calc(100% - 120px);
+      box-sizing: border-box;
+      padding: 4px 8px 0;
+    }
+
+    #gameContainer {
+      position: relative;
+      flex: 1 1 auto;
+      border-radius: 12px;
+      overflow: hidden;
+      box-shadow: 0 0 25px rgba(0, 0, 0, 0.65);
+      border: 1px solid #232a4a;
+    }
+
+    canvas {
+      display: block;
+      width: 100%;
+      height: 100%;
+    }
+
+    #rightPanel {
+      width: 220px;
+      min-width: 180px;
+      max-width: 260px;
+      background: #070816;
+      border-radius: 12px;
+      border: 1px solid #20263f;
+      padding: 8px 10px;
+      box-sizing: border-box;
+      font-size: 12px;
+      height: 100%;
+      overflow: hidden;
+    }
+
+    #rightPanel h2 {
+      margin: 0 0 6px;
+      font-size: 13px;
+    }
+
+    #rivalList {
+      margin: 0;
+      padding: 0;
+      list-style: none;
+      max-height: calc(100% - 40px);
+      overflow-y: auto;
+    }
+
+    #rivalList li {
+      display: flex;
+      justify-content: space-between;
+      padding: 3px 4px;
+      border-radius: 6px;
+      margin-bottom: 2px;
+      background: rgba(18, 20, 40, 0.7);
+    }
+
+    #rivalList li.current {
+      outline: 1px solid #3b9dff;
+      background: rgba(59, 157, 255, 0.15);
+    }
+
+    #rivalList li.beaten {
+      opacity: 0.5;
+      text-decoration: line-through;
+    }
+
+    #rivalList span.name {
+      max-width: 120px;
+      overflow: hidden;
+      text-overflow: ellipsis;
+      white-space: nowrap;
+    }
+
+    #rivalList span.info {
+      opacity: 0.8;
+    }
+
+    #ui {
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+      margin: 4px 0 6px;
+      width: min(100% - 16px, 960px);
+      font-size: 13px;
+    }
+
+    .bar-wrapper {
+      background: #15172a;
+      border-radius: 999px;
+      overflow: hidden;
+      border: 1px solid #2e375d;
+      height: 16px;
+      display: flex;
+      align-items: center;
+    }
+
+    .bar-fill {
+      height: 100%;
+      transition: width 0.12s;
+    }
+
+    #expBarFill {
+      background: linear-gradient(90deg, #31c9ff, #3bffb5);
+    }
+
+    #rankBarFill {
+      background: linear-gradient(90deg, #ffcc3b, #ff7a3b);
+    }
+
+    #status-line {
+      display: flex;
+      justify-content: space-between;
+      gap: 8px;
+      flex-wrap: wrap;
+    }
+
+    #status-line span {
+      white-space: nowrap;
+    }
+
+    #messages {
+      background: #070816;
+      border-radius: 8px;
+      border: 1px solid #20263f;
+      padding: 6px 8px;
+      height: 60px;
+      box-sizing: border-box;
+      font-size: 12px;
+      line-height: 1.3;
+      overflow: hidden;
+    }
+
+    #controls {
+      font-size: 12px;
+      opacity: 0.85;
+      margin-top: 2px;
+    }
+
+    #bottomBar {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      font-size: 12px;
+      margin-top: 4px;
+    }
+
+    button {
+      background: #29335b;
+      border: 1px solid #3b4b7f;
+      border-radius: 999px;
+      color: #f4f4f4;
+      padding: 4px 10px;
+      cursor: pointer;
+      font-size: 12px;
+    }
+
+    button:hover {
+      background: #35406f;
+    }
+
+    /* 레벨업 토스트 (왼쪽) */
+    #levelToast {
+      position: fixed;
+      left: 10px;
+      top: 130px;
+      background: rgba(16, 20, 40, 0.96);
+      border-radius: 10px;
+      border: 1px solid #3b9dff;
+      padding: 8px 12px;
+      font-size: 12px;
+      max-width: 260px;
+      pointer-events: none;
+      opacity: 0;
+      transform: translateX(-10px);
+      transition: opacity 0.2s ease, transform 0.2s ease;
+      z-index: 900;
+    }
+
+    #levelToast.show {
+      opacity: 1;
+      transform: translateX(0);
+    }
+
+    /* 서버 1위 팝업 */
+    #winPopup {
+      position: fixed;
+      inset: 0;
+      display: none;
+      align-items: center;
+      justify-content: center;
+      background: rgba(0, 0, 0, 0.6);
+      z-index: 999;
+    }
+
+    #winPopupContent {
+      background: #111633;
+      border-radius: 18px;
+      border: 2px solid #ffdf5b;
+      padding: 24px 28px;
+      width: 480px;
+      max-width: 95vw;
+      box-shadow: 0 0 30px rgba(0, 0, 0, 0.85);
+      font-size: 14px;
+      text-align: center;
+    }
+
+    #winPopupContent h2 {
+      margin: 0 0 10px;
+      font-size: 22px;
+    }
+
+    #winPopupContent p {
+      margin: 4px 0 10px;
+      line-height: 1.5;
+    }
+
+    #winPopupContent button {
+      margin-top: 8px;
+      width: 100%;
+      font-size: 14px;
+    }
+
+    /* 우측 상단 로고 */
+    #topLogo {
+      position: fixed;
+      top: 8px;
+      right: 8px;
+      width: 90px;
+      height: auto;
+      z-index: 1200;
+      pointer-events: none;
+    }
+
+    @media (max-width: 900px) {
+      #mainLayout {
+        flex-direction: column;
+      }
+      #rightPanel {
+        width: 100%;
+        height: 160px;
+        order: -1;
+      }
+    }
+  </style>
+</head>
+<body>
+  <!-- 우측 상단 로고 -->
+  <img id="topLogo" src="https://i.imgur.com/nYTiEuT.png" alt="아이언2 로고" />
+
+  <h1>아이언2 : 서버 1위 도전기</h1>
+  <div id="subtitle">쫀지(팬게임) - 몬스터를 잡고 만렙 45 찍으면 자동 서버 1위!</div>
+
+  <div id="mainLayout">
+    <div id="gameContainer">
+      <canvas id="game"></canvas>
+    </div>
+
+    <aside id="rightPanel">
+      <h2>🏆 경쟁자 랭커들</h2>
+      <p style="margin:0 0 6px; opacity:0.85;">
+        레벨업할 때마다 한 명씩 <b>앞질러서</b> 위로 올라갑니다.
+      </p>
+      <ul id="rivalList"></ul>
+    </aside>
+  </div>
+
+  <div id="ui">
+    <div id="status-line">
+      <span id="levelText">Lv.1</span>
+      <span id="phaseText">📌 단계: 만렙(45) 달성하면 서버 1위</span>
+      <span id="rankText">서버 랭킹: #9999</span>
+    </div>
+
+    <div>
+      <div>경험치 (EXP) - 몬스터 2~3마리면 1레벨!</div>
+      <div class="bar-wrapper">
+        <div id="expBarFill" class="bar-fill" style="width: 0%;"></div>
+      </div>
+    </div>
+
+    <div>
+      <div>랭킹 포인트 (연출용)</div>
+      <div class="bar-wrapper">
+        <div id="rankBarFill" class="bar-fill" style="width: 0%;"></div>
+      </div>
+    </div>
+
+    <div id="messages"></div>
+
+    <div id="controls">
+      ⌨️ 조작법: <b>← / → 또는 A / D</b> 이동 · <b>Space</b> 공격
+    </div>
+
+    <div id="bottomBar">
+      <span id="hintText">몬스터를 맞춰서 경험치를 모아보세요!</span>
+      <button id="restartBtn">다시 시작</button>
+    </div>
+  </div>
+
+  <!-- 레벨업 토스트 -->
+  <div id="levelToast"></div>
+
+  <!-- 서버 1위 팝업 -->
+  <div id="winPopup">
+    <div id="winPopupContent">
+      <h2>👑 서버 1위 달성! 축하합니다!</h2>
+      <p>쫀지는 이제 아이언2의 전설적인 랭커가 되었습니다.</p>
+      <p style="opacity:0.9;">계속해서 몬스터를 잡아도 좋고, 다시 시작해서 한 번 더 즐겨보셔도 좋아요.</p>
+      <button id="winCloseBtn">닫기</button>
+    </div>
+  </div>
+
+  <script>
+    // --- 캔버스 & 사이즈 관리 ---
+    const canvas = document.getElementById("game");
+    const ctx = canvas.getContext("2d");
+
+    let W = 800;
+    let H = 450;
+    let groundY = H - 80;
+
+    function resizeCanvas() {
+      const w = window.innerWidth - 260;
+      const h = window.innerHeight - 140;
+      const baseRatio = 16 / 9;
+
+      let targetW = w;
+      let targetH = w / baseRatio;
+      if (targetH > h) {
+        targetH = h;
+        targetW = h * baseRatio;
+      }
+      if (targetW < 480) targetW = 480;
+      if (targetH < 270) targetH = 270;
+
+      canvas.width = targetW;
+      canvas.height = targetH;
+      W = targetW;
+      H = targetH;
+      groundY = H - 80;
+
+      resetGame();
+    }
+
+    window.addEventListener("resize", resizeCanvas);
+
+    // --- UI 요소 ---
+    const levelText = document.getElementById("levelText");
+    const phaseText = document.getElementById("phaseText");
+    const rankText = document.getElementById("rankText");
+    const expBarFill = document.getElementById("expBarFill");
+    const rankBarFill = document.getElementById("rankBarFill");
+    const messagesBox = document.getElementById("messages");
+    const hintText = document.getElementById("hintText");
+    const restartBtn = document.getElementById("restartBtn");
+    const rivalListEl = document.getElementById("rivalList");
+    const levelToast = document.getElementById("levelToast");
+    const winPopup = document.getElementById("winPopup");
+    const winCloseBtn = document.getElementById("winCloseBtn");
+
+    // --- 이미지 ---
+    const playerImgNormal = new Image();
+    playerImgNormal.src = "https://i.imgur.com/l8yhoA0.png";
+    const playerImgHit = new Image();
+    playerImgHit.src = "https://i.imgur.com/MgOC98h.png";
+
+    const bgImg = new Image();
+    bgImg.src = "https://i.imgur.com/SL6Asx1.png";
+
+    // --- 입력 ---
+    let keys = {};
+    let wantToShoot = false;
+
+    window.addEventListener("keydown", (e) => {
+      keys[e.key.toLowerCase()] = true;
+      if (e.code === "Space") {
+        e.preventDefault();
+        wantToShoot = true;
+      }
+    });
+
+    window.addEventListener("keyup", (e) => {
+      keys[e.key.toLowerCase()] = false;
+      if (e.code === "Space") {
+        wantToShoot = false;
+      }
+    });
+
+    // --- 게임 상태 ---
+    const maxLevel = 45;
+    const xpPerKillBase = 10;
+    const xpForNextLevel = 25;
+    const rankTarget = 100;
+
+    let gameState;
+    let lastTime = 0;
+    let shootCooldown = 0;
+
+    // 경쟁자
+    const rivalsTemplate = [
+      "길 잃은 수련병",
+      "강철 초보 모험가",
+      "깡으로 찍는 레벨러",
+      "사냥터 고인물",
+      "광기의 마검사",
+      "야근하는 레이드리더",
+      "수면 부족 PvP 장인",
+      "아이언2 숨은 보스",
+      "극한의 랭킹 방어자",
+      "전설의 서버 지배자"
+    ];
+
+    let rivals = [];
+    let currentRivalIndex = 0;
+
+    // 컨페티
+    let confetti = [];
+    let hasWinTriggered = false;
+
+    // 레벨업 토스트 타이머
+    let levelToastTimer = 0;
+
+    function initRivals() {
+      rivals = rivalsTemplate.map((name, idx) => ({
+        name,
+        beaten: false,
+        index: idx
+      }));
+      currentRivalIndex = 0;
+      renderRivalList();
+    }
+
+    function renderRivalList() {
+      rivalListEl.innerHTML = "";
+      rivals.forEach((rival, idx) => {
+        const li = document.createElement("li");
+        li.classList.toggle("beaten", rival.beaten);
+        li.classList.toggle("current", idx === currentRivalIndex && !rival.beaten);
+
+        const nameSpan = document.createElement("span");
+        nameSpan.className = "name";
+        nameSpan.textContent = rival.name;
+
+        const infoSpan = document.createElement("span");
+        infoSpan.className = "info";
+        if (rival.beaten) {
+          infoSpan.textContent = "제침";
+        } else if (idx === currentRivalIndex) {
+          infoSpan.textContent = "앞질러야 할 랭커";
+        } else {
+          infoSpan.textContent = "앞에 있음";
+        }
+
+        li.appendChild(nameSpan);
+        li.appendChild(infoSpan);
+        rivalListEl.appendChild(li);
+      });
+    }
+
+    // --- 초기 상태 ---
+    function createInitialState() {
+      return {
+        player: {
+          x: W / 2,
+          y: groundY - 60,
+          width: 220,
+          height: 220,
+          speed: 260,
+          isHit: false,
+          hitTimer: 0
+        },
+        bullets: [],
+        monsters: [],
+        enemyBullets: [],
+        spawnTimer: 0,
+        spawnInterval: 0.9,
+        level: 1,
+        xp: 0,
+        phase: "leveling",
+        rankPoints: 0,
+        serverRank: 9999,
+        messages: [
+          "📢 아이언2(패러디)에 접속했습니다.",
+          "쫀지: \"이번엔 진짜 45 찍고 서버 1위 간다.\""
+        ]
+      };
+    }
+
+    function resetGame() {
+      gameState = createInitialState();
+      initRivals();
+      updateUI();
+      updateMessagesBox();
+      hintText.textContent = "몬스터를 맞춰서 경험치를 모아보세요!";
+      shootCooldown = 0;
+      lastTime = performance.now();
+      confetti = [];
+      hasWinTriggered = false;
+      hideWinPopup();
+      hideLevelToast();
+    }
+
+    // --- 메시지 ---
+    function pushMessage(text) {
+      gameState.messages.push(text);
+      if (gameState.messages.length > 5) {
+        gameState.messages.shift();
+      }
+      updateMessagesBox();
+    }
+
+    function updateMessagesBox() {
+      messagesBox.innerHTML = gameState.messages
+        .map((m) => "• " + m)
+        .join("<br>");
+    }
+
+    // --- UI 업데이트 ---
+    function updateUI() {
+      const { level, xp, phase, rankPoints, serverRank } = gameState;
+      levelText.textContent = `Lv.${level}`;
+
+      if (phase === "leveling") {
+        phaseText.textContent = "📌 단계: 만렙(45) 달성하면 서버 1위";
+      } else {
+        phaseText.textContent = "📌 단계: 서버 1위 달성!";
+      }
+
+      rankText.textContent = `서버 랭킹: #${serverRank}`;
+
+      const xpPercent =
+        phase === "leveling"
+          ? Math.min((xp / xpForNextLevel) * 100, 100)
+          : 100;
+      expBarFill.style.width = xpPercent + "%";
+
+      const rankPercent =
+        phase === "done"
+          ? 100
+          : Math.min((rankPoints / rankTarget) * 100, 100);
+      rankBarFill.style.width = rankPercent + "%";
+    }
+
+    // --- 레벨업 토스트 ---
+    function showLevelToast(title, body) {
+      levelToast.innerHTML = `<div><b>${title}</b></div><div style="margin-top:2px;opacity:0.9;">${body}</div>`;
+      levelToast.classList.add("show");
+      levelToastTimer = 2.3;
+    }
+
+    function hideLevelToast() {
+      levelToast.classList.remove("show");
+      levelToastTimer = 0;
+    }
+
+    // --- 서버 1위 팝업 ---
+    function showWinPopup() {
+      winPopup.style.display = "flex";
+    }
+
+    function hideWinPopup() {
+      winPopup.style.display = "none";
+    }
+
+    winCloseBtn.addEventListener("click", hideWinPopup);
+    winPopup.addEventListener("click", (e) => {
+      if (e.target === winPopup) hideWinPopup();
+    });
+
+    // --- 컨페티 & 승리 처리 ---
+    function triggerWinEffect() {
+      if (hasWinTriggered) return;
+      hasWinTriggered = true;
+
+      confetti = [];
+      const count = 220;
+      for (let i = 0; i < count; i++) {
+        confetti.push({
+          x: Math.random() * W,
+          y: Math.random() * -H,
+          size: 4 + Math.random() * 5,
+          speedY: 60 + Math.random() * 160,
+          rotation: Math.random() * Math.PI * 2,
+          spin: (Math.random() - 0.5) * 4,
+          color: `hsl(${Math.random() * 360},80%,60%)`
+        });
+      }
+
+      showWinPopup();
+    }
+
+    // --- 경험치 & 레벨업 ---
+    function gainXP(amount) {
+      const s = gameState;
+      if (s.phase !== "leveling") return;
+
+      s.xp += amount;
+      while (s.xp >= xpForNextLevel && s.level < maxLevel) {
+        s.xp -= xpForNextLevel;
+
+        const before = s.level;
+        s.level = Math.min(maxLevel, s.level + 5);
+        const after = s.level;
+
+        // 경쟁자 제치기
+        let rivalText = "";
+        if (currentRivalIndex < rivals.length) {
+          const rival = rivals[currentRivalIndex];
+          rival.beaten = true;
+          rivalText = `경쟁자 <${rival.name}> 를(을) 제치고 더 위로 올라갔습니다!`;
+          currentRivalIndex = Math.min(currentRivalIndex + 1, rivals.length - 1);
+          renderRivalList();
+        } else {
+          rivalText = "더 앞설 랭커가 없습니다. 이제 진짜 서버 1위만 남았어요!";
+        }
+
+        pushMessage(`✨ 레벨 업! Lv.${before} → Lv.${after}`);
+        pushMessage("🏃‍♂️ 랭커를 제쳤습니다!");
+
+        showLevelToast(`Lv.${before} → Lv.${after}`,
+          rivalText || "레벨이 크게 상승했습니다!");
+
+        // 랭킹 수치 감소 (연출)
+        s.serverRank = Math.max(2, s.serverRank - 5 * 60);
+
+        // 레벨 45 → 서버 1위 & 종료
+        if (s.level === maxLevel) {
+          s.xp = 0;
+          s.phase = "done";
+          s.rankPoints = rankTarget;
+          s.serverRank = 1;
+          pushMessage("👑 만렙(45) 달성과 동시에 서버 1위에 올랐습니다!");
+          hintText.textContent =
+            "축하합니다! 서버 1위를 달성했습니다. (다시 하려면 '다시 시작' 버튼)";
+          triggerWinEffect();
+          break;
+        }
+      }
+
+      updateUI();
+    }
+
+    // --- 공격 요소 ---
+    function shootBullet() {
+      const s = gameState;
+      const p = s.player;
+      s.bullets.push({
+        x: p.x,
+        y: p.y - p.height * 0.4,
+        radius: 5,
+        speed: 460
+      });
+    }
+
+    function spawnMonster() {
+      const size = 34 + Math.random() * 16;
+      const x = 60 + Math.random() * (W - 120);
+      const speed = 70 + Math.random() * 60;
+
+      gameState.monsters.push({
+        x,
+        y: -40,
+        size,
+        speed,
+        hp: 1,
+        shootTimer: 0.6 + Math.random() * 1.4
+      });
+    }
+
+    function isCollidingCircleRect(circle, rect) {
+      const closestX = Math.max(
+        rect.x,
+        Math.min(circle.x, rect.x + rect.width)
+      );
+      const closestY = Math.max(
+        rect.y,
+        Math.min(circle.y, rect.y + rect.height)
+      );
+      const dx = circle.x - closestX;
+      const dy = circle.y - closestY;
+      return dx * dx + dy * dy < circle.radius * circle.radius;
+    }
+
+    function onPlayerHit() {
+      const p = gameState.player;
+      if (!p.isHit) {
+        p.isHit = true;
+        p.hitTimer = 0.4;
+        pushMessage("⚠️ 몬스터의 공격을 맞았습니다!");
+      }
+    }
+
+    // --- 업데이트 ---
+    function update(dt) {
+      const s = gameState;
+      const p = gameState.player;
+
+      // 레벨업 토스트 타이머
+      if (levelToastTimer > 0) {
+        levelToastTimer -= dt;
+        if (levelToastTimer <= 0) {
+          hideLevelToast();
+        }
+      }
+
+      const isDone = s.phase === "done";
+
+      // 플레이어 이동
+      if (!isDone) {
+        let dir = 0;
+        if (keys["arrowleft"] || keys["a"]) dir -= 1;
+        if (keys["arrowright"] || keys["d"]) dir += 1;
+
+        if (dir !== 0) {
+          p.x += dir * p.speed * dt;
+        }
+        p.x = Math.max(40, Math.min(W - 40, p.x));
+      }
+
+      // 피격 상태
+      if (p.isHit) {
+        p.hitTimer -= dt;
+        if (p.hitTimer <= 0) {
+          p.isHit = false;
+        }
+      }
+
+      // 공격 쿨타임
+      if (!isDone) {
+        shootCooldown -= dt;
+        if (shootCooldown < 0) shootCooldown = 0;
+
+        if (wantToShoot && shootCooldown === 0) {
+          shootBullet();
+          shootCooldown = 0.18;
+        }
+      }
+
+      // 몬스터 스폰
+      if (!isDone) {
+        s.spawnTimer -= dt;
+        if (s.spawnTimer <= 0) {
+          spawnMonster();
+          s.spawnTimer = s.spawnInterval * (0.7 + Math.random() * 0.6);
+        }
+      }
+
+      // 플레이어 탄환 이동
+      for (let i = s.bullets.length - 1; i >= 0; i--) {
+        const b = s.bullets[i];
+        b.y -= b.speed * dt;
+        if (b.y < -20) {
+          s.bullets.splice(i, 1);
+        }
+      }
+
+      // 몬스터 이동 & 공격
+      for (let i = s.monsters.length - 1; i >= 0; i--) {
+        const m = s.monsters[i];
+
+        if (!isDone) {
+          m.y += m.speed * dt;
+
+          // 몬스터가 플레이어 방향으로 공격
+          m.shootTimer -= dt;
+          if (m.shootTimer <= 0) {
+            s.enemyBullets.push({
+              x: m.x,
+              y: m.y + m.size * 0.2,
+              radius: 5,
+              speed: 230
+            });
+            m.shootTimer = 0.8 + Math.random() * 1.2;
+          }
+        }
+
+        const playerRect = {
+          x: p.x - p.width / 2,
+          y: p.y - p.height / 2,
+          width: p.width,
+          height: p.height
+        };
+
+        // 몬스터 몸통과 충돌
+        if (isCollidingCircleRect({ x: m.x, y: m.y, radius: m.size / 2 }, playerRect)) {
+          if (!isDone) onPlayerHit();
+          s.monsters.splice(i, 1);
+          continue;
+        }
+
+        // 플레이어 탄환과 충돌
+        let killedByBullet = false;
+        for (let j = s.bullets.length - 1; j >= 0; j--) {
+          const b = s.bullets[j];
+          if (
+            isCollidingCircleRect(
+              { x: b.x, y: b.y, radius: b.radius },
+              {
+                x: m.x - m.size / 2,
+                y: m.y - m.size / 2,
+                width: m.size,
+                height: m.size
+              }
+            )
+          ) {
+            s.bullets.splice(j, 1);
+            s.monsters.splice(i, 1);
+            killedByBullet = true;
+
+            if (!isDone) {
+              gainXP(xpPerKillBase);
+            }
+            break;
+          }
+        }
+        if (killedByBullet) continue;
+
+        // 화면 아래로 나가면 삭제
+        if (m.y - m.size / 2 > H + 40) {
+          s.monsters.splice(i, 1);
+        }
+      }
+
+      // 적 탄환 이동 & 충돌
+      for (let i = s.enemyBullets.length - 1; i >= 0; i--) {
+        const eb = s.enemyBullets[i];
+        eb.y += eb.speed * dt;
+
+        const playerRect = {
+          x: p.x - p.width / 2,
+          y: p.y - p.height / 2,
+          width: p.width,
+          height: p.height
+        };
+
+        if (
+          isCollidingCircleRect(
+            { x: eb.x, y: eb.y, radius: eb.radius },
+            playerRect
+          )
+        ) {
+          if (!isDone) onPlayerHit();
+          s.enemyBullets.splice(i, 1);
+          continue;
+        }
+
+        if (eb.y > H + 30) {
+          s.enemyBullets.splice(i, 1);
+        }
+      }
+
+      // 컨페티
+      if (hasWinTriggered && confetti.length > 0) {
+        for (const c of confetti) {
+          c.y += c.speedY * dt;
+          c.rotation += c.spin * dt;
+          if (c.y > H + 20) {
+            c.y = -20;
+            c.x = Math.random() * W;
+          }
+        }
+      }
+
+      updateUI();
+    }
+
+    // --- 그리기 ---
+    function draw() {
+      const s = gameState;
+      const p = s.player;
+
+      // 배경
+      if (bgImg.complete && bgImg.naturalWidth > 0) {
+        ctx.drawImage(bgImg, 0, 0, W, H);
+      } else {
+        const gradient = ctx.createLinearGradient(0, 0, 0, H);
+        gradient.addColorStop(0, "#111633");
+        gradient.addColorStop(1, "#050713");
+        ctx.fillStyle = gradient;
+        ctx.fillRect(0, 0, W, H);
+      }
+
+      // 아래 바닥
+      ctx.fillStyle = "rgba(5,7,19,0.92)";
+      ctx.fillRect(0, groundY + 25, W, H - (groundY + 25));
+
+      // 몬스터
+      for (const m of s.monsters) {
+        ctx.save();
+        ctx.translate(m.x, m.y);
+        ctx.fillStyle = "#ff5b9f";
+        ctx.beginPath();
+        ctx.arc(0, 0, m.size / 2, 0, Math.PI * 2);
+        ctx.fill();
+
+        ctx.fillStyle = "#1b0b1f";
+        ctx.fillRect(-7, -5, 3, 4);
+        ctx.fillRect(4, -5, 3, 4);
+        ctx.restore();
+      }
+
+      // 플레이어 탄환
+      ctx.fillStyle = "#3bffb5";
+      for (const b of s.bullets) {
+        ctx.beginPath();
+        ctx.arc(b.x, b.y, b.radius, 0, Math.PI * 2);
+        ctx.fill();
+      }
+
+      // 적 탄환
+      ctx.fillStyle = "#ff6b6b";
+      for (const eb of s.enemyBullets || []) {
+        ctx.beginPath();
+        ctx.arc(eb.x, eb.y, eb.radius, 0, Math.PI * 2);
+        ctx.fill();
+      }
+
+      // 플레이어 그림자
+      ctx.save();
+      ctx.globalAlpha = 0.28;
+      ctx.beginPath();
+      ctx.ellipse(p.x, p.y + p.height / 2 + 8, 40, 10, 0, 0, Math.PI * 2);
+      ctx.fillStyle = "#000";
+      ctx.fill();
+      ctx.restore();
+
+      // 플레이어 이미지
+      const img = p.isHit ? playerImgHit : playerImgNormal;
+      const drawW = p.width;
+      const drawH = p.height;
+
+      if (img.complete && img.naturalWidth > 0) {
+        ctx.drawImage(
+          img,
+          p.x - drawW / 2,
+          p.y - drawH / 2,
+          drawW,
+          drawH
+        );
+      } else {
+        ctx.fillStyle = "#3b9dff";
+        ctx.fillRect(p.x - drawW / 2, p.y - drawH / 2, drawW, drawH);
+      }
+
+      // 닉네임 '쫀'
+      ctx.save();
+      ctx.font = "16px system-ui";
+      ctx.textAlign = "center";
+      ctx.fillStyle = "#ffffff";
+      ctx.strokeStyle = "rgba(0,0,0,0.7)";
+      ctx.lineWidth = 3;
+      const nickY = p.y - p.height / 2 - 14;
+      ctx.strokeText("쫀", p.x, nickY);
+      ctx.fillText("쫀", p.x, nickY);
+      ctx.restore();
+
+      // 상단 텍스트
+      ctx.fillStyle = "#ffffff";
+      ctx.font = "12px system-ui";
+      ctx.textAlign = "left";
+      ctx.fillText("아이언2 - 쫀의 서버 1위 도전", 10, 18);
+
+      // 컨페티
+      if (hasWinTriggered && confetti.length > 0) {
+        for (const c of confetti) {
+          ctx.save();
+          ctx.translate(c.x, c.y);
+          ctx.rotate(c.rotation);
+          ctx.fillStyle = c.color;
+          ctx.fillRect(-c.size / 2, -c.size / 2, c.size, c.size * 1.4);
+          ctx.restore();
+        }
+      }
+    }
+
+    // --- 루프 ---
+    function loop(timestamp) {
+      if (!lastTime) lastTime = timestamp;
+      const dt = (timestamp - lastTime) / 1000;
+      lastTime = timestamp;
+
+      update(dt);
+      draw();
+      requestAnimationFrame(loop);
+    }
+
+    restartBtn.addEventListener("click", () => {
+      resetGame();
+    });
+
+    // 초기 실행
+    resizeCanvas();
+    requestAnimationFrame(loop);
+  </script>
+</body>
+</html>
